@@ -121,5 +121,5 @@ set_target_properties(timer PROPERTIES
     PREFIX "lib"
     SUFFIX ".so"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
-target_link_libraries(timer pthread)
+# No -lpthread on Android: pthread lives in bionic's libc.
 target_link_options(timer PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections -Wl,--strip-all)
