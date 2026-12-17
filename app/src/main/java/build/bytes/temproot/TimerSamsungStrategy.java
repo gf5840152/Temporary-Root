@@ -93,6 +93,12 @@ public final class TimerSamsungStrategy implements VulnerabilityStrategy {
                                 + " then grant this app access in the Shizuku app.", false);
             }
             if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                // Surface Shizuku's authorization dialog from here so the user
+                // can grant without hunting for this app in the manager UI.
+                try {
+                    Shizuku.requestPermission(1001);
+                } catch (Throwable ignored) {
+                }
                 return new CompatibilityResult("Shizuku permission not granted",
                         "Grant Temporary Root access in the Shizuku app"
                                 + " (Allow all the time), then check again.", false);
