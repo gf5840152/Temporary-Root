@@ -1,16 +1,22 @@
 package build.bytes.temproot;
 
+import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
+import android.os.SystemClock;
 import android.system.Os;
 import android.system.OsConstants;
 
 import java.io.File;
+import java.util.Calendar;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -114,14 +120,99 @@ public final class TimerSamsungStrategy implements VulnerabilityStrategy {
                     "libtimer.so is missing from this build, so the TimerUAF"
                             + " stage cannot run yet.", false);
         }
-        return new CompatibilityResult("Supported \u2014 exact Samsung profile \u00b7 ~50%",
+        Odds odds = odds(context);
+        return new CompatibilityResult("Supported \u2014 exact Samsung profile \u00b7 ~" + odds.score + "%",
                 "Kernel, page size, Samsung manager (samsung-v*) and Shizuku all"
                         + " match the bundled profile for " + Build.MODEL + "."
                         + " Wait 2-3 minutes after boot and close background apps"
                         + " first: the race window shrinks while the device is"
                         + " still settling. A failed race can reboot the device;"
                         + " reboot when finished to clear the temporary root"
-                        + " (a restart of userspace is not enough).", true, 50);
+                        + " (a restart of userspace is not enough)."
+                        + odds.detail, true, odds.score);
+    }
+
+    private static final class Odds {
+        final int score;
+        final String detail;
+
+        Odds(int score, String detail) {
+            this.score = score;
+            this.detail = detail;
+        }
+    }
+
+    /**
+     * Heuristic estimate around the exact-profile base of 50, from measurable
+     * device state (same inputs as the GhostLock estimate). The profile being
+     * exact for this kernel is what earns the 50; device load moves it.
+     */
+    private static Odds odds(Context context) {
+        int score = 50;
+        StringBuilder notes = new StringBuilder();
+
+        ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo mem = new ActivityManager.MemoryInfo();
+        am.getMemoryInfo(mem);
+        long freeMb = mem.availMem >> 20;
+        int d = clamp(Math.round((freeMb - 900) / 210f), -15, 10);
+        score += d;
+        notes.append(note(d, freeMb + " MB free RAM"));
+
+        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        int thermal = pm.getCurrentThermalStatus();
+        d = clamp(8 - thermal * 6, -24, 8);
+        score += d;
+        notes.append(note(d, "thermal " + thermal));
+
+        long upMin = SystemClock.elapsedRealtime() / 60000;
+        d = clamp(8 - Math.round(upMin / 90f), -16, 8);
+        score += d;
+        notes.append(note(d, "up " + (upMin < 60 ? upMin + " min" : upMin / 60 + " h") + " since boot"));
+
+        BatteryManager bm = (BatteryManager) context.getSystemService(Context.BATTERY_SERVICE);
+        int pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        if (pct < 0 || pct > 100) pct = 50;
+        d = clamp(Math.round((pct - 30) * 0.15f), -10, 4);
+        score += d;
+        notes.append(note(d, "battery " + pct + "%"));
+
+        if (pm.isPowerSaveMode()) {
+            score -= 8;
+            notes.append(note(-8, "battery saver is on \u2014 turn it off"));
+        }
+
+        if (pm.isDeviceIdleMode()) {
+            score -= 6;
+            notes.append(note(-6, "device is in doze \u2014 wake it up first"));
+        }
+
+        if (RunLog.unfinishedRun(context) != null) {
+            score -= 12;
+            notes.append(note(-12, "last run never finished \u2014 reboot before retrying"));
+        }
+
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (hour >= 21 || hour < 8) {
+            score += 3;
+            notes.append(note(3, "quiet hours \u2014 fewer background apps competing"));
+        } else {
+            notes.append(note(0, "daytime \u2014 background apps are more active"));
+        }
+
+        score = Math.max(5, Math.min(95, score));
+        String detail = "\n\nEstimated success ~" + score + "%  (from current device state)"
+                + "\n" + notes
+                + "  A missed race can panic and reboot the device; reboot before retrying.";
+        return new Odds(score, detail);
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static String note(int delta, String text) {
+        return String.format(Locale.US, "  %+d  %s%n", delta, text);
     }
 
     private static String managerVersion(Context context) {
