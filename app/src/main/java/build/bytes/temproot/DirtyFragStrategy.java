@@ -45,7 +45,15 @@ public final class DirtyFragStrategy implements VulnerabilityStrategy {
         }
         boolean managerOk = false;
         ApplicationInfo app = ExploitRunner.resolveManager(context, managerPackage);
-        if (app != null) managerOk = ExploitRunner.hasKsud(app);
+        if (app != null) {
+            managerOk = ExploitRunner.hasKsud(app);
+            // On Samsung the me.weishu.kernelsu package must be the diabl0w
+            // Samsung build; the official ksud cannot late-load there.
+            if (managerOk && ExploitRunner.SAMSUNG_MANAGER_PACKAGE.equals(managerPackage)
+                    && !ExploitRunner.isSamsungKsud(context, app)) {
+                managerOk = false;
+            }
+        }
 
         int androidRelease = androidRelease();
         int kMajor = 0, kMinor = 0;
@@ -68,9 +76,14 @@ public final class DirtyFragStrategy implements VulnerabilityStrategy {
         if (rc == 0) {
             if (!"none".equals(lkm)) {
                 if (!managerOk) {
+                    String managerHint = ExploitRunner.samsungDevice()
+                            ? "Install the diabl0w/KernelSU Samsung build (manager version"
+                                    + " samsung-v*); the official KernelSU manager's ksud"
+                                    + " cannot late-load on Samsung."
+                            : "Install a root manager containing libksud.so"
+                                    + " to hand root over.";
                     return new CompatibilityResult("Vulnerable — no manager",
-                            "Live probe wrote into the page cache. Install a root manager containing "
-                                    + "libksud.so to hand root over.", false);
+                            "Live probe wrote into the page cache. " + managerHint, false);
                 }
                 return new CompatibilityResult("Vulnerable",
                         "Live probe wrote into the page cache. Matching module: "

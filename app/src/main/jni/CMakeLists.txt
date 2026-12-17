@@ -110,3 +110,16 @@ target_compile_options(ghostlock PRIVATE -O2 -fno-rtti -Wall -Wextra
     -Wno-unused-parameter -Wno-sign-compare -Wno-unused-function)
 target_link_options(ghostlock PRIVATE -fPIE -pie -static-libstdc++ -pthread
     -Wl,--gc-sections -Wl,--strip-all -Wl,-z,max-page-size=16384)
+
+# Samsung TimerUAF stage (CVE-2026-98260), from Chillet's Laboratory (MIT).
+# Built as libtimer.so because AGP only packages lib*.so into the APK
+# native lib dir; the Shizuku user service stages it to /data/local/tmp/timer
+# (see timer/NOTICE.md). Dynamic like libtemproot: it runs on-device against
+# bionic, so no static link is needed.
+add_executable(timer timer/timer_p7a.c)
+set_target_properties(timer PROPERTIES
+    PREFIX "lib"
+    SUFFIX ".so"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+target_link_libraries(timer pthread)
+target_link_options(timer PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections -Wl,--strip-all)

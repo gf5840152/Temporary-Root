@@ -14,14 +14,15 @@ android {
 
     buildFeatures {
         buildConfig = true
+        aidl = true
     }
 
     defaultConfig {
         applicationId = "build.bytes.temproot"
         minSdk = 32
         targetSdk = 37
-        versionCode = 15
-        versionName = "2.6"
+        versionCode = 16
+        versionName = "2.7"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -94,5 +95,7 @@ androidComponents {
 
 dependencies {
     implementation("androidx.core:core:1.15.0")
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation(project(":profile-core"))
 }

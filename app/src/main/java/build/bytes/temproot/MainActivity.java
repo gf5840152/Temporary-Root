@@ -83,7 +83,7 @@ public class MainActivity extends Activity implements IReporter {
     private final List<ManagerEntry> managers = new ArrayList<>();
     private final Map<String, Drawable> iconCache = new HashMap<>();
     private final List<VulnerabilityStrategy> strategies =
-            Arrays.asList(new DirtyFragStrategy(), new GhostLockStrategy());
+            Arrays.asList(new DirtyFragStrategy(), new GhostLockStrategy(), new TimerSamsungStrategy());
     private VulnerabilityStrategy strategy;
     private ManagerEntry selectedEntry;
     private String selectedManager;
@@ -415,6 +415,14 @@ public class MainActivity extends Activity implements IReporter {
             for (String pkg : entry.candidatePackages) {
                 try {
                     ApplicationInfo app = pm.getApplicationInfo(pkg, 0);
+                    // The bare package name is not proof of the Samsung build:
+                    // the official KernelSU manager (v3.x) would be adopted as
+                    // "Samsung KernelSU" but its ksud cannot late-load on
+                    // Samsung. Only the diabl0w samsung-v* build counts.
+                    if ("diabl0w/KernelSU".equals(entry.githubRepo)
+                            && !ExploitRunner.isSamsungKsud(this, app)) {
+                        continue;
+                    }
                     entry.isInstalled = true;
                     entry.installedPackageName = pkg;
                     entry.appIcon = iconFor(pm, app);

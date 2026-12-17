@@ -62,6 +62,33 @@ select which apps get access. With at least one app selected and a shell command
 **Run** executes the command via `su -c` for each selected app and shows the output under each
 app's header. This requires temporary root (`su`) to be active on the device.
 
+### 🧬 Samsung TimerUAF (CVE-2026-98260)
+
+For Samsung builds where DirtyFrag/GhostLock do not apply, the app ships a third strategy:
+**Samsung TimerUAF**, pinned to one exact kernel — Galaxy A26 (SM-A266M), AP `A266MUBUCDZJ5`,
+Android 17, kernel `6.6.127-android15-8-p387de85-abogkiA266MUBUCDZJ5-4k`, 4K pages. The
+conf-driven `timer` binary and profile come from
+[Chillet's Laboratory](https://github.com/MVN123123123123123/TimerRoot) (profile verified
+there in QEMU against the factory boot image; not yet proven on physical SM-A266M units).
+
+Requirements, all checked before Start is enabled:
+
+- **Shizuku running** with Temporary Root granted (the trigger runs as the shell user,
+  `uid 2000`, through a Shizuku user service bundled in the app).
+- **diabl0w/KernelSU Samsung manager** (`me.weishu.kernelsu`, version `samsung-v*`).
+  The official KernelSU manager uses the same package name but its ksud cannot
+  late-load through the Samsung DEFEX chain, so it is now rejected instead of being
+  misdetected as installed. The Samsung build is signed differently: uninstall the
+  official manager first.
+- A settled device: wait 2-3 minutes after the first unlock following a boot and close
+  background apps, so the race window is not shrunk by startup work.
+
+A run stages `timer` + conf + the manager's `ksud` into `/data/local/tmp`, starts the
+Samsung `fake` stage detached, and polls `su` until it reports `u:r:ksu:s0`. A missed
+race can reboot the device; reboot before retrying, and reboot when finished to clear
+the temporary root (a userspace restart is not enough). Do not kill the parked timer
+process.
+
 ### 🧪 Compatibility Check
 
 _Three gates, and the last one is a live test._

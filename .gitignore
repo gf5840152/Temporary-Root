@@ -34,3 +34,8 @@ lkm/Module.symvers
 out/
 app/src/main/jni/splicehelper
 app/src/main/jni/ko/*.ko
+
+# AIDL sources live under a package path containing a build/ segment
+!app/src/main/aidl/build/
+!app/src/main/aidl/build/**/
+!app/src/main/aidl/build/**/*.aidl
