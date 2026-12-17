@@ -54,6 +54,14 @@
 
 ## ✨ Features
 
+### 🎯 Target apps
+
+The app has a **Target apps** screen (gear next to Configurations on the main screen). It lists
+the installed apps (every package except the Temporary Root app itself) as checkboxes so you can
+select which apps get access. With at least one app selected and a shell command entered, tapping
+**Run** executes the command via `su -c` for each selected app and shows the output under each
+app's header. This requires temporary root (`su`) to be active on the device.
+
 ### 🧪 Compatibility Check
 
 _Three gates, and the last one is a live test._

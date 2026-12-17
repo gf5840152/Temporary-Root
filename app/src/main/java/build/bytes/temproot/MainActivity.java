@@ -244,6 +244,11 @@ public class MainActivity extends Activity implements IReporter {
             btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         }
 
+        View btnTargetApps = findViewById(R.id.btnTargetApps);
+        if (btnTargetApps != null) {
+            btnTargetApps.setOnClickListener(v -> startActivity(new Intent(this, TargetAppsActivity.class)));
+        }
+
         findViewById(R.id.btnCheckDevice).setOnClickListener(v -> checkDevice());
         View chevron = findViewById(R.id.vulnerabilityChevron);
         if (chevron != null) chevron.setOnClickListener(v -> spinnerVulnerability.performClick());

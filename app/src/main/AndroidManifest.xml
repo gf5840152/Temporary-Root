@@ -30,6 +30,11 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".TargetAppsActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
             android:name=".AboutActivity"
             android:exported="false"
             android:parentActivityName=".SettingsActivity" />
